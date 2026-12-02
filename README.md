@@ -91,11 +91,17 @@ L'installeur propose des modeles prets a l'emploi (selectionnables a l'installat
 | Modele | Taille | Usage |
 |--------|--------|-------|
 | `snowflake-arctic-embed:33m` | 65 Mo | Embedding pour le RAG |
-| `smollm2:135m` | 135 Mo | Ultra-leger, test instantane |
-| Qwen2.5 0.5B **abliterated** | 380 Mo | Chat sans censure (Apache 2.0) |
-| Qwen2.5 1.5B **abliterated** | 940 Mo | Chat sans censure, meilleure qualite |
+| `smollm2:135m` | 270 Mo | Ultra-leger, test instantane |
+| `smollm2:360m` | 725 Mo | Leger, meilleure qualite |
+| `qwen2.5:0.5b` | 397 Mo | Chat compact |
+| `qwen2.5:1.5b` | 986 Mo | Chat equilibre |
+| `qwen2.5:3b` | 1,9 Go | Chat qualite |
+| Qwen2.5 0.5B **abliterated** | 397 Mo | Chat sans censure |
+| Qwen2.5 1.5B **abliterated** | 986 Mo | Chat sans censure, meilleure qualite |
+| Qwen2.5 3B **abliterated** | 2,1 Go | Chat sans censure, haute qualite |
 
 > Les modeles abliterated sont des versions dont les filtres de refus ont ete retires. Ils repondent a toutes les questions sans restriction. Tous les modeles ci-dessus sont sous licence Apache 2.0.
+> Les modeles sont installes dans le dossier `models/` a cote de l'executable.
 
 ---
 
@@ -107,8 +113,8 @@ Telechargez le dernier installeur depuis la [page Releases](https://github.com/a
 
 | Fichier | Taille | Contenu |
 |---------|--------|---------|
-| `DromadaireSetup.exe` | ~100 Mo | Application seule (modeles a telecharger) |
-| `DromadaireSetup-Full.exe` | ~1,8 Go | Application + modeles pre-installes |
+| `DromadaireSetup.exe` | ~1,2 Go | Application seule (modeles a telecharger) |
+| `DromadaireSetup-Full.exe` | ~8,2 Go | Application + 9 modeles pre-installes (DiskSpanning) |
 
 1. Telechargez l'installeur de votre choix
 2. Lancez-le (aucun droit administrateur requis)

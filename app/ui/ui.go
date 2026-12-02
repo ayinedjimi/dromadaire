@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
@@ -392,6 +393,9 @@ func (s *Server) Handler() http.Handler {
 
 	// Dromadaire: agent loop — tool approval
 	mux.Handle("POST /api/v1/chat/{id}/tool-approve", handle(s.toolApprove))
+
+	// Dromadaire: open generated document
+	mux.Handle("POST /api/v1/open-document", handle(s.openDocument))
 
 	// Dromadaire: RAG endpoints
 	mux.Handle("GET /api/v1/rag/documents", handle(s.ragListDocuments))
@@ -1035,6 +1039,12 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 				registry.Register(tools.NewJSSandbox(s.WorkingDir, denoPath))
 			}
 		}
+	}
+
+	// Document generation tools — always available when model supports tools
+	if slices.Contains(details.Capabilities, model.CapabilityTools) {
+		registry.Register(&tools.DocxTool{WorkingDir: s.WorkingDir})
+		registry.Register(&tools.XlsxTool{WorkingDir: s.WorkingDir})
 	}
 
 	var thinkingTimeStart *time.Time = nil
@@ -4329,4 +4339,57 @@ func (s *Server) testState(w http.ResponseWriter, r *http.Request) error {
 
 	w.Header().Set("Content-Type", "application/json")
 	return json.NewEncoder(w).Encode(state)
+}
+
+func (s *Server) openDocument(w http.ResponseWriter, r *http.Request) error {
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request", http.StatusBadRequest)
+		return nil
+	}
+
+	name := filepath.Base(req.Name)
+	ext := strings.ToLower(filepath.Ext(name))
+	allowed := map[string]bool{".docx": true, ".xlsx": true, ".pdf": true}
+	if !allowed[ext] {
+		http.Error(w, "file type not allowed", http.StatusForbidden)
+		return nil
+	}
+
+	outDir, err := tools.ResolveOutputDirFor(s.WorkingDir)
+	if err != nil {
+		http.Error(w, "cannot resolve output directory", http.StatusInternalServerError)
+		return nil
+	}
+
+	fullPath := filepath.Join(outDir, name)
+	absPath, err := filepath.Abs(fullPath)
+	if err != nil || !strings.HasPrefix(absPath, outDir) {
+		http.Error(w, "path traversal denied", http.StatusForbidden)
+		return nil
+	}
+
+	if _, err := os.Stat(absPath); os.IsNotExist(err) {
+		http.Error(w, "file not found", http.StatusNotFound)
+		return nil
+	}
+
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", absPath)
+	case "darwin":
+		cmd = exec.Command("open", absPath)
+	default:
+		cmd = exec.Command("xdg-open", absPath)
+	}
+	if err := cmd.Start(); err != nil {
+		http.Error(w, "failed to open file", http.StatusInternalServerError)
+		return nil
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	return json.NewEncoder(w).Encode(map[string]string{"status": "opened", "path": absPath})
 }

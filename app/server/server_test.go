@@ -33,12 +33,9 @@ func TestServerCmd(t *testing.T) {
 	os.Unsetenv("OLLAMA_HOST")
 	os.Unsetenv("OLLAMA_ORIGINS")
 	os.Unsetenv("OLLAMA_MODELS")
-	var defaultModels string
-	home, err := os.UserHomeDir()
-	if err == nil {
-		defaultModels = filepath.Join(home, ".ollama", "models")
-		os.MkdirAll(defaultModels, 0o755)
-	}
+
+	exe, _ := os.Executable()
+	defaultModels := filepath.Join(filepath.Dir(exe), "models")
 
 	tmpModels := t.TempDir()
 	tests := []struct {
@@ -74,8 +71,8 @@ func TestServerCmd(t *testing.T) {
 		{
 			name:     "inaccessible_models",
 			settings: store.Settings{Models: "/nonexistent/external/drive/models"},
-			want:     []string{},
-			dont:     []string{"OLLAMA_MODELS="},
+			want:     []string{"OLLAMA_MODELS=/nonexistent/external/drive/models"},
+			dont:     []string{"OLLAMA_HOST="},
 		},
 		{
 			name: "all",

@@ -78,10 +78,18 @@ Name: "main"; Description: "Application Dromadaire"; Types: full compact custom;
 #ifdef BUNDLE_MODELS
 Name: "models"; Description: "Modeles IA pre-installes"; Types: full
 Name: "models\embedding"; Description: "Embedding RAG (snowflake-arctic-embed:33m, 65 Mo)"; Types: full
-Name: "models\smollm2"; Description: "SmolLM2 135M (ultra-leger, test rapide, 135 Mo)"; Types: full
-Name: "models\qwen05b_abl"; Description: "Qwen2.5 0.5B abliterated - sans censure (380 Mo)"; Types: full
-Name: "models\qwen15b_abl"; Description: "Qwen2.5 1.5B abliterated - sans censure, meilleure qualite (940 Mo)"; Types: full
+Name: "models\smollm2_135m"; Description: "SmolLM2 135M (ultra-leger, 270 Mo)"; Types: full
+Name: "models\smollm2_360m"; Description: "SmolLM2 360M (leger, meilleur, 725 Mo)"; Types: full
+Name: "models\qwen05b"; Description: "Qwen2.5 0.5B (397 Mo)"; Types: full
+Name: "models\qwen15b"; Description: "Qwen2.5 1.5B (986 Mo)"; Types: full
+Name: "models\qwen3b"; Description: "Qwen2.5 3B (1.9 Go)"; Types: full
+Name: "models\qwen05b_abl"; Description: "Qwen2.5 0.5B abliterated - sans censure (397 Mo)"; Types: full
+Name: "models\qwen15b_abl"; Description: "Qwen2.5 1.5B abliterated - sans censure (986 Mo)"; Types: full
+Name: "models\qwen3b_abl"; Description: "Qwen2.5 3B abliterated - sans censure (2.1 Go)"; Types: full
 #endif
+
+[Dirs]
+Name: "{app}\models"
 
 [Tasks]
 Name: "desktopicon"; Description: "Creer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"; Flags: checkedonce
@@ -109,32 +117,57 @@ Source: "..\dist\windows-amd64\vc_redist.x64.exe"; DestDir: "{tmp}"; Check: vc_r
 ; Les blobs sont partages entre modeles (SHA-256) ; on les installe tous,
 ; onlyifdoesntexist evite d'ecraser ceux deja presents.
 #if DirExists("..\dist\bundled-models\blobs")
-Source: "..\dist\bundled-models\blobs\*"; DestDir: "{%USERPROFILE}\.ollama\models\blobs\"; Components: models; Flags: ignoreversion onlyifdoesntexist
+Source: "..\dist\bundled-models\blobs\*"; DestDir: "{app}\models\blobs\"; Components: models; Flags: ignoreversion onlyifdoesntexist
 #endif
 
 ; snowflake-arctic-embed:33m (embedding RAG)
 #if DirExists("..\dist\bundled-models\manifests\registry.ollama.ai\library\snowflake-arctic-embed")
-Source: "..\dist\bundled-models\manifests\registry.ollama.ai\library\snowflake-arctic-embed\*"; DestDir: "{%USERPROFILE}\.ollama\models\manifests\registry.ollama.ai\library\snowflake-arctic-embed\"; Components: models\embedding; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
+Source: "..\dist\bundled-models\manifests\registry.ollama.ai\library\snowflake-arctic-embed\*"; DestDir: "{app}\models\manifests\registry.ollama.ai\library\snowflake-arctic-embed\"; Components: models\embedding; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
 #endif
 
 ; qwen2.5-0.5b abliterated (HuggingFace) - manifestes sous hf.co/
 #if DirExists("..\dist\bundled-models\manifests\hf.co\mradermacher\Qwen2.5-0.5B-Instruct-abliterated-GGUF")
-Source: "..\dist\bundled-models\manifests\hf.co\mradermacher\Qwen2.5-0.5B-Instruct-abliterated-GGUF\*"; DestDir: "{%USERPROFILE}\.ollama\models\manifests\hf.co\mradermacher\Qwen2.5-0.5B-Instruct-abliterated-GGUF\"; Components: models\qwen05b_abl; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
+Source: "..\dist\bundled-models\manifests\hf.co\mradermacher\Qwen2.5-0.5B-Instruct-abliterated-GGUF\*"; DestDir: "{app}\models\manifests\hf.co\mradermacher\Qwen2.5-0.5B-Instruct-abliterated-GGUF\"; Components: models\qwen05b_abl; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
 #endif
 
 ; qwen2.5-1.5b abliterated (HuggingFace)
 #if DirExists("..\dist\bundled-models\manifests\hf.co\mradermacher\Qwen2.5-1.5B-Instruct-abliterated-GGUF")
-Source: "..\dist\bundled-models\manifests\hf.co\mradermacher\Qwen2.5-1.5B-Instruct-abliterated-GGUF\*"; DestDir: "{%USERPROFILE}\.ollama\models\manifests\hf.co\mradermacher\Qwen2.5-1.5B-Instruct-abliterated-GGUF\"; Components: models\qwen15b_abl; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
+Source: "..\dist\bundled-models\manifests\hf.co\mradermacher\Qwen2.5-1.5B-Instruct-abliterated-GGUF\*"; DestDir: "{app}\models\manifests\hf.co\mradermacher\Qwen2.5-1.5B-Instruct-abliterated-GGUF\"; Components: models\qwen15b_abl; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
 #endif
 
-; smollm2:135m
-#if DirExists("..\dist\bundled-models\manifests\registry.ollama.ai\library\smollm2")
-Source: "..\dist\bundled-models\manifests\registry.ollama.ai\library\smollm2\*"; DestDir: "{%USERPROFILE}\.ollama\models\manifests\registry.ollama.ai\library\smollm2\"; Components: models\smollm2; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
+; qwen2.5-3b abliterated (HuggingFace)
+#if DirExists("..\dist\bundled-models\manifests\hf.co\mradermacher\Qwen2.5-3B-Instruct-abliterated-GGUF")
+Source: "..\dist\bundled-models\manifests\hf.co\mradermacher\Qwen2.5-3B-Instruct-abliterated-GGUF\*"; DestDir: "{app}\models\manifests\hf.co\mradermacher\Qwen2.5-3B-Instruct-abliterated-GGUF\"; Components: models\qwen3b_abl; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
+#endif
+
+; smollm2:135m (manifeste tag)
+#if FileExists("..\dist\bundled-models\manifests\registry.ollama.ai\library\smollm2\135m")
+Source: "..\dist\bundled-models\manifests\registry.ollama.ai\library\smollm2\135m"; DestDir: "{app}\models\manifests\registry.ollama.ai\library\smollm2\"; Components: models\smollm2_135m; Flags: ignoreversion onlyifdoesntexist
+#endif
+
+; smollm2:360m (manifeste tag)
+#if FileExists("..\dist\bundled-models\manifests\registry.ollama.ai\library\smollm2\360m")
+Source: "..\dist\bundled-models\manifests\registry.ollama.ai\library\smollm2\360m"; DestDir: "{app}\models\manifests\registry.ollama.ai\library\smollm2\"; Components: models\smollm2_360m; Flags: ignoreversion onlyifdoesntexist
+#endif
+
+; qwen2.5:0.5b (manifeste tag)
+#if FileExists("..\dist\bundled-models\manifests\registry.ollama.ai\library\qwen2.5\0.5b")
+Source: "..\dist\bundled-models\manifests\registry.ollama.ai\library\qwen2.5\0.5b"; DestDir: "{app}\models\manifests\registry.ollama.ai\library\qwen2.5\"; Components: models\qwen05b; Flags: ignoreversion onlyifdoesntexist
+#endif
+
+; qwen2.5:1.5b (manifeste tag)
+#if FileExists("..\dist\bundled-models\manifests\registry.ollama.ai\library\qwen2.5\1.5b")
+Source: "..\dist\bundled-models\manifests\registry.ollama.ai\library\qwen2.5\1.5b"; DestDir: "{app}\models\manifests\registry.ollama.ai\library\qwen2.5\"; Components: models\qwen15b; Flags: ignoreversion onlyifdoesntexist
+#endif
+
+; qwen2.5:3b (manifeste tag)
+#if FileExists("..\dist\bundled-models\manifests\registry.ollama.ai\library\qwen2.5\3b")
+Source: "..\dist\bundled-models\manifests\registry.ollama.ai\library\qwen2.5\3b"; DestDir: "{app}\models\manifests\registry.ollama.ai\library\qwen2.5\"; Components: models\qwen3b; Flags: ignoreversion onlyifdoesntexist
 #endif
 
 ; Alias lamazero/ (manifestes seuls, blobs partages)
 #if DirExists("..\dist\bundled-models\manifests\registry.ollama.ai\lamazero")
-Source: "..\dist\bundled-models\manifests\registry.ollama.ai\lamazero\*"; DestDir: "{%USERPROFILE}\.ollama\models\manifests\registry.ollama.ai\lamazero\"; Components: models; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
+Source: "..\dist\bundled-models\manifests\registry.ollama.ai\lamazero\*"; DestDir: "{app}\models\manifests\registry.ollama.ai\lamazero\"; Components: models; Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist
 #endif
 #endif
 
@@ -170,8 +203,7 @@ Filename: "{cmd}"; Parameters: "/c timeout 5"; Flags: runhidden
 [UninstallDelete]
 Type: filesandordirs; Name: "{%TEMP}\ollama*"
 Type: filesandordirs; Name: "{%LOCALAPPDATA}\Ollama"
-Type: filesandordirs; Name: "{%LOCALAPPDATA}\Programs\Dromadaire"
-Type: filesandordirs; Name: "{%USERPROFILE}\.ollama\history"
+Type: filesandordirs; Name: "{app}\models"
 
 [Registry]
 ; Ajouter au PATH utilisateur
@@ -309,8 +341,8 @@ begin
       Caption := '';
     end;
 
-    if (DirExists(GetEnv('USERPROFILE') + '\.ollama\models\blobs')) then begin
-      ModelsDir := GetEnv('USERPROFILE') + '\.ollama\models';
+    ModelsDir := ExpandConstant('{app}\models');
+    if (DirExists(ModelsDir + '\blobs')) then begin
       ModelsSize := GetDirSize(ModelsDir);
     end;
 
@@ -352,12 +384,8 @@ begin
   if CurUninstallStep = usDone then begin
     if DeleteModelsChecked then begin
       Log('Nettoyage des modeles demande');
-      if (VarIsEmpty(ModelsDir)) then begin
-        DelTree(GetEnv('USERPROFILE') + '\.ollama\models', True, True, True);
-      end else begin
-        DelTree(ModelsDir + '\blobs', True, True, True);
-        DelTree(ModelsDir + '\manifests', True, True, True);
-      end;
+      DelTree(ModelsDir + '\blobs', True, True, True);
+      DelTree(ModelsDir + '\manifests', True, True, True);
     end else begin
       Log('Conservation des modeles');
     end;

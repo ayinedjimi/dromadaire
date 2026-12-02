@@ -202,11 +202,34 @@ if(document.body){new ResizeObserver(function(){
 window.parent.postMessage({type:'iframe-height',height:document.body.scrollHeight},'*')
 }).observe(document.body)}});`;
 
+// ── Auto-detect JS libraries referenced in code ──
+
+interface JSLibrary {
+  global: RegExp;
+  vendor: string;
+}
+
+const JS_LIBRARIES: JSLibrary[] = [
+  { global: /\bPhaser\b/,                vendor: "phaser.min.js" },
+  { global: /\bTHREE\b/,                 vendor: "three.min.js" },
+  { global: /\bPIXI\b/,                  vendor: "pixi.min.js" },
+  { global: /\bMatter\b/,                vendor: "matter.min.js" },
+  { global: /\bd3\./,                     vendor: "d3.min.js" },
+  { global: /\bnew\s+Chart\b/,           vendor: "chart.umd.min.js" },
+  { global: /\bAnime\b|\banime\s*\(/,    vendor: "anime.min.js" },
+  { global: /\bgsap\b|\bTweenMax\b/,     vendor: "gsap.min.js" },
+  { global: /\bTone\b/,                  vendor: "Tone.min.js" },
+  { global: /\bp5\b/,                    vendor: "p5.min.js" },
+];
+
+function detectJSLibraries(code: string): JSLibrary[] {
+  return JS_LIBRARIES.filter(lib => lib.global.test(code));
+}
+
 /**
  * Build a complete HTML document for rendering in a blob: URL iframe.
  * No DOMPurify — the blob URL opaque origin provides isolation.
- * Auto-detects Tailwind/Bootstrap and injects local vendor files.
- * Files are served from /vendor/ (bundled in public/ for offline use).
+ * Auto-detects external JS libraries and injects CDN scripts.
  */
 export function buildJSBlobContent(
   jsCode: string,
@@ -214,10 +237,18 @@ export function buildJSBlobContent(
 ): string {
   const htmlClass = options.theme || "";
 
+  const libs = detectJSLibraries(jsCode);
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const libScripts = libs.map(l => `<script src="${baseUrl}/vendor/${l.vendor}"></script>`).join("\n");
+
   const canvasIds = [...new Set([...jsCode.matchAll(/getElementById\s*\(\s*['"]([^'"]+)['"]\s*\)\s*\.\s*getContext/g)].map(m => m[1]))];
+  const allRefIds = [...new Set([...jsCode.matchAll(/getElementById\s*\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m => m[1]))];
+  const nonCanvasIds = allRefIds.filter(id => !canvasIds.includes(id) && id !== "output" && id !== "js-error");
+
   const canvasElements = canvasIds.length > 0
     ? canvasIds.map(id => `<canvas id="${id}" width="400" height="400" style="border:1px solid #ccc;border-radius:8px;display:block;margin:0 auto 12px;"></canvas>`).join("\n")
     : `<canvas id="canvas" width="400" height="400" style="border:1px solid #ccc;border-radius:8px;display:block;margin:0 auto 12px;"></canvas>`;
+  const divPlaceholders = nonCanvasIds.map(id => `<div id="${id}"></div>`).join("\n");
 
   return `<!DOCTYPE html>
 <html class="${htmlClass}">
@@ -230,11 +261,13 @@ canvas{max-width:100%;height:auto}
 #output:empty{display:none}
 #js-error{color:#ef4444;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:12px;font-family:monospace;display:none}
 </style>
+${libScripts}
 <script>${STORAGE_SANDBOX_SCRIPT}</script>
 <script>${CONSOLE_CAPTURE_SCRIPT}</script>
 <script>${RESIZE_SCRIPT}</script>
 </head>
 <body>
+${divPlaceholders}
 ${canvasElements}
 <div id="output"></div>
 <div id="js-error"></div>
@@ -277,16 +310,32 @@ export function buildHTMLBlobContent(
 
   const htmlClass = options.theme || "";
 
+  const sandboxScripts = `<style>${THEME_STYLES}</style>
+<script>${STORAGE_SANDBOX_SCRIPT}</script>
+<script>${CONSOLE_CAPTURE_SCRIPT}</script>
+<script>${RESIZE_SCRIPT}</script>`;
+
+  const isFullDocument = /^\s*<!doctype\s/i.test(code) || /^\s*<html[\s>]/i.test(code);
+
+  if (isFullDocument) {
+    let result = code;
+    const headClose = result.search(/<\/head>/i);
+    if (headClose !== -1) {
+      result = result.slice(0, headClose) + "\n" + frameworkTags.join("\n") + "\n" + sandboxScripts + "\n" + result.slice(headClose);
+    }
+    if (htmlClass) {
+      result = result.replace(/<html(\s|>)/i, `<html class="${htmlClass}"$1`);
+    }
+    return result;
+  }
+
   return `<!DOCTYPE html>
 <html class="${htmlClass}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${frameworkTags.join("\n")}
-<style>${THEME_STYLES}</style>
-<script>${STORAGE_SANDBOX_SCRIPT}</script>
-<script>${CONSOLE_CAPTURE_SCRIPT}</script>
-<script>${RESIZE_SCRIPT}</script>
+${sandboxScripts}
 </head>
 <body>
 ${code}

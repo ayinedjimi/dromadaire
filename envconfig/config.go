@@ -109,10 +109,17 @@ func AllowedOrigins() (origins []string) {
 }
 
 // Models returns the path to the models directory. Models directory can be configured via the OLLAMA_MODELS environment variable.
-// Default is $HOME/.ollama/models
+// Default is <exe_dir>/models when that folder exists, otherwise $HOME/.ollama/models.
 func Models() string {
 	if s := Var("OLLAMA_MODELS"); s != "" {
 		return s
+	}
+
+	if exe, err := os.Executable(); err == nil {
+		exeModels := filepath.Join(filepath.Dir(exe), "models")
+		if info, err := os.Stat(exeModels); err == nil && info.IsDir() {
+			return exeModels
+		}
 	}
 
 	home, err := os.UserHomeDir()

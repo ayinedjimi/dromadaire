@@ -555,8 +555,13 @@ function bundleModels {
         $models = @(
             "snowflake-arctic-embed:33m",
             "smollm2:135m",
+            "smollm2:360m",
+            "qwen2.5:0.5b",
+            "qwen2.5:1.5b",
+            "qwen2.5:3b",
             "hf.co/mradermacher/Qwen2.5-0.5B-Instruct-abliterated-GGUF:Q4_K_M",
-            "hf.co/mradermacher/Qwen2.5-1.5B-Instruct-abliterated-GGUF:Q4_K_M"
+            "hf.co/mradermacher/Qwen2.5-1.5B-Instruct-abliterated-GGUF:Q4_K_M",
+            "hf.co/mradermacher/Qwen2.5-3B-Instruct-abliterated-GGUF:Q4_K_M"
         )
     }
 
@@ -601,8 +606,13 @@ function bundleModels {
         # "lamazero/hf.co/..." is an invalid Ollama name.
         $aliases = @{
             "smollm2:135m" = "lamazero/smollm2:135m"
+            "smollm2:360m" = "lamazero/smollm2:360m"
+            "qwen2.5:0.5b" = "lamazero/qwen2.5:0.5b"
+            "qwen2.5:1.5b" = "lamazero/qwen2.5:1.5b"
+            "qwen2.5:3b" = "lamazero/qwen2.5:3b"
             "hf.co/mradermacher/Qwen2.5-0.5B-Instruct-abliterated-GGUF:Q4_K_M" = "lamazero/qwen2.5-0.5b-abliterated"
             "hf.co/mradermacher/Qwen2.5-1.5B-Instruct-abliterated-GGUF:Q4_K_M" = "lamazero/qwen2.5-1.5b-abliterated"
+            "hf.co/mradermacher/Qwen2.5-3B-Instruct-abliterated-GGUF:Q4_K_M" = "lamazero/qwen2.5-3b-abliterated"
         }
         foreach ($src in $aliases.Keys) {
             $dst = $aliases[$src]

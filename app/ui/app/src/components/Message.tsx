@@ -9,6 +9,7 @@ import { AlternativesNav } from "./AlternativesNav";
 import { FollowUpSuggestions, stripFollowUps } from "./FollowUpSuggestions";
 import { GitBranch, CopySimple } from "@phosphor-icons/react";
 import { branchChat } from "@/api";
+import { API_BASE } from "@/lib/config";
 import React, { useState, useMemo, useRef, useCallback } from "react";
 
 const Message = React.memo(
@@ -323,6 +324,53 @@ function ToolRoleContent({
       <BrowserToolResult toolResult={browserToolResult} content={content} />
     );
   }
+
+  if (rawToolResult && typeof rawToolResult === "object" && (rawToolResult as any).kind === "file") {
+    const fileResult = rawToolResult as { kind: string; name: string; path: string; format: string; size: number; sheets?: number; rows?: number };
+    const formatIcons: Record<string, string> = { docx: "📄", xlsx: "📊", pdf: "📃" };
+    const formatLabels: Record<string, string> = { docx: "Word", xlsx: "Excel", pdf: "PDF" };
+    const sizeStr = fileResult.size > 1024 * 1024
+      ? `${(fileResult.size / (1024 * 1024)).toFixed(1)} Mo`
+      : `${(fileResult.size / 1024).toFixed(1)} Ko`;
+
+    return (
+      <div className="flex items-center gap-3 p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-sm max-w-sm">
+        <div className="text-2xl flex-shrink-0">{formatIcons[fileResult.format] || "📁"}</div>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">{fileResult.name}</div>
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            {formatLabels[fileResult.format] || fileResult.format.toUpperCase()} &middot; {sizeStr}
+            {fileResult.sheets ? ` · ${fileResult.sheets} feuille${fileResult.sheets > 1 ? "s" : ""}` : ""}
+            {fileResult.rows ? ` · ${fileResult.rows} lignes` : ""}
+          </div>
+        </div>
+        <button
+          onClick={async (e) => {
+            const btn = e.currentTarget;
+            try {
+              const res = await fetch(`${API_BASE}/api/v1/open-document`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: fileResult.name }),
+              });
+              if (!res.ok) {
+                btn.textContent = res.status === 404 ? "Fichier introuvable" : "Erreur";
+                setTimeout(() => { btn.textContent = "Ouvrir"; }, 3000);
+              }
+            } catch {
+              btn.textContent = "Erreur";
+              setTimeout(() => { btn.textContent = "Ouvrir"; }, 3000);
+            }
+          }}
+          className="flex-shrink-0 px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
+          title={`Ouvrir ${fileResult.name}`}
+        >
+          Ouvrir
+        </button>
+      </div>
+    );
+  }
+
   return (
     // collapsable tool result with raw json
     <div className="space-y-2">
@@ -1189,7 +1237,7 @@ const OtherRoleMessage = React.memo(
           )}
 
         {!isStreaming && message.role === "assistant" && message.genInfo && (
-          <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-neutral-400 dark:text-neutral-500 select-none">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] font-mono text-neutral-400 dark:text-neutral-500 select-none">
             <span>{message.genInfo.tokensPerSecond.toFixed(1)} tok/s</span>
             <span className="opacity-40">·</span>
             <span>{message.genInfo.evalCount} tokens</span>

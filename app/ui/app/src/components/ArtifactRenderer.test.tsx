@@ -52,7 +52,7 @@ describe("ArtifactRenderer", () => {
 
     const iframe = document.querySelector("iframe");
     expect(iframe).not.toBeNull();
-    expect(iframe?.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin allow-forms");
+    expect(iframe?.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
     expect(iframe?.title).toBe("Artifact HTML");
   });
 

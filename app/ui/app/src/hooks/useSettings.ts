@@ -63,6 +63,7 @@ type SettingsUpdate = Partial<{
   ContextOverflowPolicy: string;
   SidebarWidth: number;
   ContextPanelWidth: number;
+  Theme: string;
 }>;
 
 export function useSettings() {

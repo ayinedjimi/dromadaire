@@ -447,7 +447,7 @@ export function ArtifactPreviewPanel({
     // JavaScript + HTML with blob URL + auto-resize
     return (
       <iframe ref={targetIframeRef || iframeRef}
-        sandbox={isJSLang ? "allow-scripts allow-forms" : "allow-scripts allow-same-origin allow-forms"}
+        sandbox="allow-scripts allow-forms"
         className="w-full border-0 bg-[hsl(var(--bg-000))] transition-[height] duration-200"
         style={{ height: iframeHeight }}
         title="Artifact Preview" />

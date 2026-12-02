@@ -179,7 +179,7 @@ export function ModelBar({ chatId }: ModelBarProps) {
             {isGPU ? `GPU · ${gpuName || ""}` : "CPU"}
           </span>
           {sysMem && (
-            <span className={`model-bar-badge model-bar-badge-mem model-bar-mem-${memLevel}`} title={`RAM système : ${sysMem.usedGB.toFixed(1)} GB / ${sysMem.totalGB.toFixed(1)} GB`}>
+            <span className={`model-bar-badge model-bar-badge-secondary model-bar-badge-mem model-bar-mem-${memLevel}`} title={`RAM système : ${sysMem.usedGB.toFixed(1)} GB / ${sysMem.totalGB.toFixed(1)} GB`}>
               <span className="model-bar-mem-bar">
                 <span className="model-bar-mem-fill" style={{ width: `${Math.min(sysMem.usedPercent, 100)}%` }} />
               </span>
@@ -187,13 +187,13 @@ export function ModelBar({ chatId }: ModelBarProps) {
             </span>
           )}
           {currentModelLoaded && (
-            <span className="model-bar-badge model-bar-badge-loaded" title={totalModelBytes > 0 ? `Modèles : ${formatBytes(totalModelBytes)}` : undefined}>
+            <span className="model-bar-badge model-bar-badge-secondary model-bar-badge-loaded" title={totalModelBytes > 0 ? `Modèles : ${formatBytes(totalModelBytes)}` : undefined}>
               <span className="model-bar-loaded-dot" />
               {totalModelBytes > 0 ? formatBytes(totalModelBytes) : "En RAM"}
             </span>
           )}
           {loadedModels && loadedModels.length > 1 && (
-            <span className="model-bar-badge model-bar-badge-ram" title={loadedModels.map(m => `${m.name || m.model} (${formatBytes(m.size || 0)})`).join(", ")}>
+            <span className="model-bar-badge model-bar-badge-secondary model-bar-badge-ram" title={loadedModels.map(m => `${m.name || m.model} (${formatBytes(m.size || 0)})`).join(", ")}>
               {loadedModels.length} modèles
             </span>
           )}
@@ -250,12 +250,16 @@ export function ModelBar({ chatId }: ModelBarProps) {
           height: 44px;
           user-select: none;
           -webkit-app-region: no-drag;
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
         }
         .model-bar-inner {
           display: flex;
           align-items: center;
           gap: 8px;
           width: 100%;
+          min-width: 0;
         }
         .model-bar-selector {
           position: relative;
@@ -296,7 +300,7 @@ export function ModelBar({ chatId }: ModelBarProps) {
           box-shadow: 0 0 6px hsl(142 71% 45% / 0.5);
         }
         .model-bar-name {
-          max-width: 200px;
+          max-width: min(200px, 30vw);
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -348,6 +352,7 @@ export function ModelBar({ chatId }: ModelBarProps) {
           gap: 6px;
           flex: 1;
           min-width: 0;
+          overflow: hidden;
         }
         .model-bar-badge {
           display: flex;
@@ -485,6 +490,13 @@ export function ModelBar({ chatId }: ModelBarProps) {
           font-size: 14px;
           padding: 2px;
           line-height: 1;
+        }
+
+        @media (max-width: 900px) {
+          .model-bar-badge-secondary { display: none; }
+        }
+        @media (max-width: 700px) {
+          .model-bar-badges { display: none; }
         }
 
         /* Dark mode */

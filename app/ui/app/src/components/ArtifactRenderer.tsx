@@ -222,7 +222,7 @@ export function ArtifactRenderer({ code, language }: ArtifactRendererProps) {
     <div className="mt-2 overflow-hidden rounded-lg border border-[hsl(var(--border-100))]">
       <iframe
         ref={iframeRef}
-        sandbox={isJS ? "allow-scripts allow-forms" : "allow-scripts allow-same-origin allow-forms"}
+        sandbox="allow-scripts allow-forms"
         className="w-full border-0 bg-[hsl(var(--bg-000))]"
         style={{ minHeight: isJS ? 450 : 200 }}
         title={isJS ? "JavaScript Execution" : "Artifact HTML"}

@@ -19,26 +19,37 @@ type serverConfig struct {
 }
 
 // CloudDisabled returns whether cloud features should be disabled.
-// The source of truth is: OLLAMA_NO_CLOUD OR ~/.ollama/server.json:disable_ollama_cloud.
+// Dromadaire: cloud is ALWAYS disabled — zero network, 100% offline.
+// Users can still override with OLLAMA_NO_CLOUD=0 for development.
 func (s *Store) CloudDisabled() (bool, error) {
-	disabled, _, err := s.CloudStatus()
-	return disabled, err
+	if envconfig.NoCloudEnv() == false && os.Getenv("OLLAMA_NO_CLOUD") == "0" {
+		return false, nil
+	}
+	return true, nil
 }
 
 // CloudStatus returns whether cloud is disabled and the source of that decision.
-// Source is one of: "none", "env", "config", "both".
+// Source is one of: "none", "env", "config", "both", "dromadaire".
 func (s *Store) CloudStatus() (bool, string, error) {
+	if os.Getenv("OLLAMA_NO_CLOUD") == "0" {
+		return false, "env", nil
+	}
+
 	if err := s.ensureDB(); err != nil {
-		return false, "", err
+		return true, "dromadaire", nil
 	}
 
 	configDisabled, err := readServerConfigCloudDisabled()
 	if err != nil {
-		return false, "", err
+		return true, "dromadaire", nil
 	}
 
 	envDisabled := envconfig.NoCloudEnv()
-	return envDisabled || configDisabled, cloudStatusSource(envDisabled, configDisabled), nil
+	disabled := envDisabled || configDisabled
+	if !disabled {
+		return true, "dromadaire", nil
+	}
+	return true, cloudStatusSource(envDisabled, configDisabled), nil
 }
 
 // SetCloudEnabled writes the cloud setting to ~/.ollama/server.json.

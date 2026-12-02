@@ -18,9 +18,9 @@ func TestCloudDisabled(t *testing.T) {
 		wantSource    string
 	}{
 		{
-			name:         "default enabled",
-			wantDisabled: false,
-			wantSource:   "none",
+			name:         "default disabled (Dromadaire: zero network)",
+			wantDisabled: true,
+			wantSource:   "dromadaire",
 		},
 		{
 			name:         "env disables cloud",
@@ -42,10 +42,10 @@ func TestCloudDisabled(t *testing.T) {
 			wantSource:    "env",
 		},
 		{
-			name:          "invalid config is ignored",
+			name:          "invalid config defaults to disabled (Dromadaire)",
 			configContent: `{bad`,
-			wantDisabled:  false,
-			wantSource:    "none",
+			wantDisabled:  true,
+			wantSource:    "dromadaire",
 		},
 	}
 

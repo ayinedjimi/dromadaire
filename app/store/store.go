@@ -409,16 +409,8 @@ func (s *Store) Settings() (Settings, error) {
 		return Settings{}, err
 	}
 
-	if settings.Models == "" {
-		dir := os.Getenv("OLLAMA_MODELS")
-		if dir != "" {
-			settings.Models = dir
-		} else {
-			home, err := os.UserHomeDir()
-			if err == nil {
-				settings.Models = filepath.Join(home, ".ollama", "models")
-			}
-		}
+	if settings.Models == "" || isLegacyModelsPath(settings.Models) {
+		settings.Models = defaultModelsDir()
 	}
 
 	if settings.LastHomeView == "" {
@@ -434,6 +426,32 @@ func (s *Store) SetSettings(settings Settings) error {
 	}
 
 	return s.db.setSettings(settings)
+}
+
+// defaultModelsDir returns the models directory next to the running executable.
+// This keeps all data inside the install folder instead of scattering it in the user's home.
+func defaultModelsDir() string {
+	exe, err := os.Executable()
+	if err == nil {
+		return filepath.Join(filepath.Dir(exe), "models")
+	}
+	home, err := os.UserHomeDir()
+	if err == nil {
+		return filepath.Join(home, ".ollama", "models")
+	}
+	return "models"
+}
+
+// isLegacyModelsPath returns true when path is the old default (~/.ollama/models)
+// that was persisted into the DB before the fix. Treated as "not set" so the
+// new exe-relative default takes over.
+func isLegacyModelsPath(p string) bool {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return false
+	}
+	legacy := filepath.Join(home, ".ollama", "models")
+	return filepath.Clean(p) == filepath.Clean(legacy)
 }
 
 func (s *Store) SearchChats(query string) ([]SearchResult, error) {

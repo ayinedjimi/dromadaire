@@ -231,7 +231,7 @@ describe("ArtifactPreviewPanel", () => {
   // ────────────────────────────────────────────
 
   describe("HTML preview", () => {
-    it("11. iframe has sandbox='allow-scripts allow-same-origin allow-forms' (NO allow-popups)", async () => {
+    it("11. iframe has sandbox='allow-scripts allow-forms' (NO allow-popups, NO allow-same-origin)", async () => {
       await renderPanel({
         artifact: makeArtifact({ language: "html", code: "<p>Sandbox test</p>" }),
         onClose: vi.fn(),
@@ -239,8 +239,9 @@ describe("ArtifactPreviewPanel", () => {
       const iframe = document.querySelector("iframe");
       expect(iframe).not.toBeNull();
       const sandboxAttr = iframe!.getAttribute("sandbox");
-      expect(sandboxAttr).toBe("allow-scripts allow-same-origin allow-forms");
+      expect(sandboxAttr).toBe("allow-scripts allow-forms");
       expect(sandboxAttr).not.toContain("allow-popups");
+      expect(sandboxAttr).not.toContain("allow-same-origin");
     });
 
     it("12. 'Open in new tab' button only for HTML", async () => {

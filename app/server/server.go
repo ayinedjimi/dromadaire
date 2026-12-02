@@ -366,11 +366,10 @@ func (s *Server) cmd(ctx context.Context) (*exec.Cmd, error) {
 		env["OLLAMA_ORIGINS"] = "*"
 	}
 	if settings.Models != "" {
-		if _, err := os.Stat(settings.Models); err == nil {
-			env["OLLAMA_MODELS"] = settings.Models
-		} else {
-			slog.Warn("models path not accessible, using default", "path", settings.Models, "err", err)
+		if err := os.MkdirAll(settings.Models, 0o755); err != nil {
+			slog.Warn("cannot create models directory, using default", "path", settings.Models, "err", err)
 		}
+		env["OLLAMA_MODELS"] = settings.Models
 	}
 	if settings.ContextLength > 0 {
 		env["OLLAMA_CONTEXT_LENGTH"] = strconv.Itoa(settings.ContextLength)

@@ -4,8 +4,10 @@ import { useIncognito } from "@/contexts/IncognitoContext";
 import { useFolder } from "@/contexts/FolderContext";
 import { ModelBar } from "@/components/ModelBar";
 import { ProjectTabs } from "@/components/ProjectTabs";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { activateTamagotchi } from "@/components/TamagotchiCompanion";
+
+const DARK_THEMES = ["dark", "oled", "blue-night", "nord"];
 
 // hidden easter egg: click the "Dromadaire" version badge this many times
 // within this many seconds to wake up the companion
@@ -20,7 +22,7 @@ export function SidebarLayout({
   collapsible?: boolean;
   chatId?: string;
 }>) {
-  const { settings, setSettings } = useSettings();
+  const { settings, settingsData, setSettings } = useSettings();
   const { incognito } = useIncognito();
   const { activeFolder, setActiveFolder } = useFolder();
   const isWindows = navigator.platform.toLowerCase().includes("win");
@@ -29,6 +31,26 @@ export function SidebarLayout({
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const dragging = useRef(false);
   const logoClickTimes = useRef<number[]>([]);
+  const [shieldPopover, setShieldPopover] = useState<string | null>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  const currentTheme = (settingsData?.Theme || "light") as string;
+  const isDarkTheme = DARK_THEMES.includes(currentTheme);
+
+  const toggleDarkMode = useCallback(() => {
+    setSettings({ Theme: isDarkTheme ? "light" : "dark" });
+  }, [isDarkTheme, setSettings]);
+
+  useEffect(() => {
+    if (!shieldPopover) return;
+    const handler = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setShieldPopover(null);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [shieldPopover]);
 
   const handleLogoClick = useCallback(() => {
     const now = Date.now();
@@ -140,12 +162,118 @@ export function SidebarLayout({
           onMouseDown={() => window.drag && window.drag()}
         >
           <ModelBar />
-          <div className="flex items-center gap-2 pr-3 select-none">
+          <div className="flex items-center gap-2 pr-3 select-none flex-shrink-0">
             {incognito && (
               <span className="text-[11px] font-medium text-violet-500 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/40 rounded-full px-2 py-0.5">
                 Incognito
               </span>
             )}
+            {/* Dark mode toggle */}
+            <button
+              onClick={toggleDarkMode}
+              onMouseDown={(e) => e.stopPropagation()}
+              className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700/75 text-neutral-400 dark:text-neutral-500 cursor-pointer transition-colors"
+              title={isDarkTheme ? "Passer en mode clair" : "Passer en mode sombre"}
+              aria-label="Basculer le mode sombre"
+            >
+              {isDarkTheme ? (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/>
+                </svg>
+              ) : (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M9.37 5.51A7.35 7.35 0 0 0 9.1 7.5c0 4.08 3.32 7.4 7.4 7.4.68 0 1.35-.09 1.99-.27A7.014 7.014 0 0 1 12 19c-3.86 0-7-3.14-7-7 0-2.93 1.81-5.45 4.37-6.49zM12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+                </svg>
+              )}
+            </button>
+            {/* Security shields */}
+            <div className="hidden sm:flex items-center gap-1 relative" ref={popoverRef}>
+              <button
+                className={`h-6 w-6 flex items-center justify-center rounded-md transition-colors cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700/50 ${settings.encryptionEnabled ? "text-emerald-500 dark:text-emerald-400" : "text-neutral-300 dark:text-neutral-600"}`}
+                title={settings.encryptionEnabled ? "Chiffrement AES-256 actif" : "Chiffrement inactif"}
+                onClick={() => setShieldPopover(shieldPopover === "encryption" ? null : "encryption")}
+              >
+                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18l7 3.12v5.7c0 4.83-3.23 9.36-7 10.57V3.18z"/>
+                  <path d="M12 7c-1.1 0-2 .9-2 2v1c-.55 0-1 .45-1 1v3c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-3c0-.55-.45-1-1-1V9c0-1.1-.9-2-2-2zm1 3h-2V9c0-.55.45-1 1-1s1 .45 1 1v1z"/>
+                </svg>
+              </button>
+              <button
+                className={`h-6 w-6 flex items-center justify-center rounded-md transition-colors cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700/50 ${settings.airplaneMode ? "text-emerald-500 dark:text-emerald-400" : "text-neutral-300 dark:text-neutral-600"}`}
+                title={settings.airplaneMode ? "Mode hors-ligne actif" : "Reseau autorise"}
+                onClick={() => setShieldPopover(shieldPopover === "network" ? null : "network")}
+              >
+                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18l7 3.12v5.7c0 4.83-3.23 9.36-7 10.57V3.18z"/>
+                  <path d="M14.5 12.5l-2.5-1.5V7.5c0-.28-.22-.5-.5-.5h-1c-.28 0-.5.22-.5.5V11l-2.5 1.5v1l2.5-.75V15l-.75.5v.75L12 15.5l2.25.75V15.5L13.5 15v-2.25l2.5.75v-1z" transform="translate(1,0)"/>
+                </svg>
+              </button>
+              <button
+                className="h-6 w-6 flex items-center justify-center rounded-md text-emerald-500 dark:text-emerald-400 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
+                title="Zero telemetrie"
+                onClick={() => setShieldPopover(shieldPopover === "telemetry" ? null : "telemetry")}
+              >
+                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18l7 3.12v5.7c0 4.83-3.23 9.36-7 10.57V3.18z"/>
+                  <path d="M10 15.5l-3.5-3.5 1.41-1.41L10 12.67l5.59-5.59L17 8.5l-7 7z"/>
+                </svg>
+              </button>
+              {shieldPopover && (
+                <div className="absolute top-8 right-0 z-50 w-72 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-4 text-sm animate-in fade-in slide-in-from-top-1 duration-150">
+                  {shieldPopover === "encryption" && (
+                    <>
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${settings.encryptionEnabled ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400" : "bg-neutral-100 dark:bg-neutral-700 text-neutral-400"}`}>
+                          <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+                        </span>
+                        <span className="font-semibold text-neutral-900 dark:text-neutral-100">Chiffrement</span>
+                        <span className={`ml-auto text-xs font-medium px-2 py-0.5 rounded-full ${settings.encryptionEnabled ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300" : "bg-neutral-100 dark:bg-neutral-700 text-neutral-500"}`}>
+                          {settings.encryptionEnabled ? "Actif" : "Inactif"}
+                        </span>
+                      </div>
+                      <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                        Toutes vos conversations sont chiffrees localement avec <strong className="text-neutral-800 dark:text-neutral-200">AES-256-GCM</strong>. Les donnees ne sont lisibles que sur cette machine.
+                      </p>
+                    </>
+                  )}
+                  {shieldPopover === "network" && (
+                    <>
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${settings.airplaneMode ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400" : "bg-neutral-100 dark:bg-neutral-700 text-neutral-400"}`}>
+                          <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+                        </span>
+                        <span className="font-semibold text-neutral-900 dark:text-neutral-100">Confidentialite reseau</span>
+                        <span className={`ml-auto text-xs font-medium px-2 py-0.5 rounded-full ${settings.airplaneMode ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300" : "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300"}`}>
+                          {settings.airplaneMode ? "Hors-ligne" : "Reseau"}
+                        </span>
+                      </div>
+                      <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                        {settings.airplaneMode
+                          ? <>Mode avion actif. <strong className="text-neutral-800 dark:text-neutral-200">Aucune connexion reseau</strong> n'est etablie. Vos donnees restent 100% locales.</>
+                          : <>Le reseau est autorise pour telecharger des modeles distants. Vos <strong className="text-neutral-800 dark:text-neutral-200">conversations ne transitent jamais</strong> par Internet.</>
+                        }
+                      </p>
+                    </>
+                  )}
+                  {shieldPopover === "telemetry" && (
+                    <>
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400">
+                          <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+                        </span>
+                        <span className="font-semibold text-neutral-900 dark:text-neutral-100">Zero telemetrie</span>
+                        <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+                          Garanti
+                        </span>
+                      </div>
+                      <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                        <strong className="text-neutral-800 dark:text-neutral-200">Aucun tracking, aucun analytics, aucun appel reseau</strong> de telemetrie. Le code d'Ollama a ete audite et purge de tout mecanisme de suivi.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
             <button
               onClick={() => window.dispatchEvent(new Event("toggle-context-panel"))}
               onMouseDown={(e) => e.stopPropagation()}
@@ -160,7 +288,7 @@ export function SidebarLayout({
                 <line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" />
               </svg>
             </button>
-            <div className="flex items-center gap-1.5" onClick={handleLogoClick}>
+            <div className="hidden sm:flex items-center gap-1.5" onClick={handleLogoClick}>
               <svg className="h-4 w-4 text-teal-600 dark:text-teal-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C7.58 2 4 5.58 4 10c0 3.03 1.6 5.68 4 7.13V22h8v-4.87c2.4-1.45 4-4.1 4-7.13 0-4.42-3.58-8-8-8zm-2 18v-1h4v1h-4zm4-3h-4v-1h4v1zm1.5-4.58-.82.52-.18.12V15h-5v-1.94l-.18-.12-.82-.52A5.99 5.99 0 0 1 6 10c0-3.31 2.69-6 6-6s6 2.69 6 6a5.99 5.99 0 0 1-2.5 4.42z"/></svg>
               <span className="text-[13px] font-semibold tracking-tight text-neutral-700 dark:text-neutral-200">Dromadaire</span>
               <span className="text-[10px] font-mono font-medium text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/50 rounded px-1.5 py-0.5">v7.9</span>
