@@ -33,3 +33,23 @@ The theme toggle calls `setSettings`, which returns without applying the update 
 **Impact:** During settings loading or query failure, a user can click the toggle without the requested theme change being persisted or applied. This is a correctness/usability issue, not a direct security vulnerability.
 
 **Recommendation:** Disable the control until settings are loaded and surface settings update/query failures.
+
+## Model Loading and Dependency Audit (2026-12-02)
+
+The scoped audit did not confirm a model scheduling, GPU allocation, mutex/deadlock, download integrity, hot-swap, or inference-recovery defect. This is a source review, not a proof of race-freedom or a hardware/runtime stress test.
+
+### MEDIUM — Dependencies conflict with the stated MIT/BSD-3-only license policy
+
+**File:** `go.mod:73-74` for the newly added modules; other dependencies are in indirect requirements throughout the resolved module graph.
+
+The Excelize dependency path adds `github.com/richardlehane/mscfb@v1.0.9` and `github.com/richardlehane/msoleps@v1.0.6`, both Apache-2.0. The resolved graph also contains Apache-2.0 dependencies `github.com/apache/arrow/go/arrow`, `github.com/bytedance/sonic`, `github.com/bytedance/sonic/loader`, `github.com/cloudwego/base64x`, `github.com/cloudwego/iasm`, `github.com/containerd/console`, `github.com/google/flatbuffers`, `github.com/inconshreveable/mousetrap`, `github.com/modern-go/concurrent`, `github.com/modern-go/reflect2`, `github.com/spf13/cobra`, `github.com/tkrajina/go-reflector`, `github.com/tkrajina/typescriptify-golang-structs`, `github.com/wk8/go-ordered-map/v2`, and Apache-licensed portions of `gopkg.in/yaml.v3`. It also includes BSD-2-Clause `github.com/chewxy/math32` and `github.com/nlpodyssey/gopickle`, and ISC-licensed `github.com/davecgh/go-spew`. These licenses are outside the stated MIT/BSD-3-only policy. Licenses for `github.com/dgryski/trifles` and `github.com/pdevine/tensor` could not be established in this review.
+
+**Impact:** The dependency graph may not comply with the project's distribution policy. The two Apache-2.0 modules above are part of the newly added Excelize path; the remaining dependencies were already present in the broader graph.
+
+**Recommendation:** Resolve the policy conflict by replacing/removing affected dependencies or obtaining explicit license-policy exceptions, and verify unresolved upstream licenses before distribution.
+
+### Dependency intelligence and network review limitations
+
+As of 2026-12-02, the OSV check returned DoS advisories and an `x/crypto` OpenPGP advisory for code not imported by the application; no applicable non-DoS dependency vulnerability was confirmed. This is not a CVE-free attestation. Version comparison found newer releases for some modules, including `golang.org/x/image`, `golang.org/x/crypto`, `golang.org/x/net`, and `golang.org/x/sys`; newer versions alone were not treated as a security finding.
+
+Static inspection did not confirm automatic telemetry or phone-home behavior in the application paths or the newly added document dependencies. Some dependencies expose optional network-capable APIs, but no runtime network-capture audit was performed, so this is not proof that all code paths are network-silent. The license scan covered the resolved module graph, not historical versions appearing only in `go.sum`.
